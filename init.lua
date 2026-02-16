@@ -230,6 +230,12 @@ vim.api.nvim_create_autocmd('TextYankPost', {
   callback = function() vim.hl.on_yank() end,
 })
 
+-- Prefer WSL Rust tree-sitter over Windows npm tree-sitter (fixes TSInstall/TSUpdate in WSL)
+local cargo_bin = vim.fn.expand('~/.cargo/bin')
+if vim.uv.fs_stat(cargo_bin) then
+  vim.env.PATH = cargo_bin .. ':' .. (vim.env.PATH or '')
+end
+
 -- [[ Install `lazy.nvim` plugin manager ]]
 --    See `:help lazy.nvim.txt` or https://github.com/folke/lazy.nvim for more info
 local lazypath = vim.fn.stdpath 'data' .. '/lazy/lazy.nvim'
@@ -667,7 +673,7 @@ require('lazy').setup({
       -- You can press `g?` for help in this menu.
       local ensure_installed = vim.tbl_keys(servers or {})
       vim.list_extend(ensure_installed, {
-        'lua_ls', -- Lua Language server
+        'lua-language-server', -- Mason package name for lua_ls LSP
         'stylua', -- Used to format Lua code
         -- You can add other tools here that you want Mason to install
       })
