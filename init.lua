@@ -431,17 +431,33 @@ require('lazy').setup({
       -- [[ Configure Telescope ]]
       -- See `:help telescope` and `:help telescope.setup()`
       require('telescope').setup {
-        -- You can put your default mappings / updates / etc. in here
-        --  All the info you're looking for is in `:help telescope.setup()`
-        --
-        -- defaults = {
-        --   mappings = {
-        --     i = { ['<c-enter>'] = 'to_fuzzy_refine' },
-        --   },
-        -- },
-        -- pickers = {}
+        defaults = {
+          prompt_prefix = '  ',
+          selection_caret = '  ',
+          sorting_strategy = 'ascending',
+          layout_strategy = 'horizontal',
+          layout_config = {
+            prompt_position = 'top',
+            horizontal = {
+              preview_width = 0.58,
+            },
+            width = 0.92,
+            height = 0.84,
+          },
+          borderchars = {
+            prompt = { ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ' },
+            results = { ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ' },
+            preview = { ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ' },
+          },
+          winblend = 0,
+        },
         extensions = {
-          ['ui-select'] = { require('telescope.themes').get_dropdown() },
+          ['ui-select'] = {
+            require('telescope.themes').get_dropdown {
+              winblend = 0,
+              previewer = false,
+            },
+          },
         },
       }
 
@@ -537,7 +553,16 @@ require('lazy').setup({
       'WhoIsSethDaniel/mason-tool-installer.nvim',
 
       -- Useful status updates for LSP.
-      { 'j-hui/fidget.nvim', opts = {} },
+      {
+        'j-hui/fidget.nvim',
+        opts = {
+          notification = {
+            window = {
+              winblend = 0,
+            },
+          },
+        },
+      },
 
       -- Allows extra capabilities provided by blink.cmp
       'saghen/blink.cmp',
@@ -851,15 +876,45 @@ require('lazy').setup({
     config = function()
       ---@diagnostic disable-next-line: missing-fields
       require('tokyonight').setup {
+        style = 'moon',
+        terminal_colors = true,
+        dim_inactive = false,
+        lualine_bold = true,
         styles = {
           comments = { italic = false }, -- Disable italics in comments
+          keywords = { italic = false },
+          sidebars = 'dark',
+          floats = 'dark',
         },
+        on_highlights = function(hl, colors)
+          hl.CursorLine = { bg = colors.bg_highlight }
+          hl.NormalFloat = { bg = colors.bg_dark }
+          hl.FloatBorder = { fg = colors.blue, bg = colors.bg_dark }
+          hl.FloatTitle = { fg = colors.cyan, bg = colors.bg_dark, bold = true }
+          hl.TelescopeNormal = { bg = colors.bg_dark, fg = colors.fg }
+          hl.TelescopeBorder = { bg = colors.bg_dark, fg = colors.bg_dark }
+          hl.TelescopePromptNormal = { bg = colors.bg_highlight, fg = colors.fg }
+          hl.TelescopePromptBorder = { bg = colors.bg_highlight, fg = colors.bg_highlight }
+          hl.TelescopePromptTitle = { bg = colors.blue, fg = colors.bg_dark, bold = true }
+          hl.TelescopePreviewTitle = { bg = colors.green, fg = colors.bg_dark, bold = true }
+          hl.TelescopeResultsTitle = { bg = colors.orange, fg = colors.bg_dark, bold = true }
+          hl.TelescopeSelection = { bg = colors.bg_visual, bold = true }
+          hl.WinSeparator = { fg = colors.bg_highlight }
+          hl.CursorLineNr = { fg = colors.orange, bold = true }
+          hl.LineNr = { fg = colors.dark5 }
+          hl.Visual = { bg = colors.bg_visual }
+          hl.Pmenu = { bg = colors.bg_dark, fg = colors.fg }
+          hl.PmenuSel = { bg = colors.bg_highlight, fg = colors.fg, bold = true }
+          hl.NeoTreeNormal = { bg = colors.bg_dark }
+          hl.NeoTreeNormalNC = { bg = colors.bg_dark }
+          hl.NeoTreeFloatBorder = { fg = colors.blue, bg = colors.bg_dark }
+        end,
       }
 
       -- Load the colorscheme here.
       -- Like many other themes, this one has different styles, and you could load
       -- any other, such as 'tokyonight-storm', 'tokyonight-moon', or 'tokyonight-day'.
-      vim.cmd.colorscheme 'tokyonight-night'
+      vim.cmd.colorscheme 'tokyonight-moon'
     end,
   },
 
@@ -889,7 +944,30 @@ require('lazy').setup({
       --  and try some other statusline plugin
       local statusline = require 'mini.statusline'
       -- set use_icons to true if you have a Nerd Font
-      statusline.setup { use_icons = vim.g.have_nerd_font }
+      statusline.setup {
+        use_icons = vim.g.have_nerd_font,
+        content = {
+          active = function()
+            local mode, mode_hl = statusline.section_mode { trunc_width = 120 }
+            local git = statusline.section_git { trunc_width = 75 }
+            local diagnostics = statusline.section_diagnostics { trunc_width = 75 }
+            local filename = statusline.section_filename { trunc_width = 140 }
+            local fileinfo = statusline.section_fileinfo { trunc_width = 120 }
+            local location = statusline.section_location { trunc_width = 75 }
+            local search = statusline.section_searchcount { trunc_width = 75 }
+
+            return statusline.combine_groups {
+              { hl = mode_hl, strings = { mode } },
+              { hl = 'MiniStatuslineDevinfo', strings = { git, diagnostics } },
+              '%<',
+              { hl = 'MiniStatuslineFilename', strings = { filename } },
+              '%=',
+              { hl = 'MiniStatuslineFileinfo', strings = { search, fileinfo } },
+              { hl = mode_hl, strings = { location } },
+            }
+          end,
+        },
+      }
 
       -- You can configure sections in the statusline by overriding their
       -- default behavior. For example, here we set the section for
